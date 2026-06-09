@@ -1,0 +1,218 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Programming Chatbot</title>
+
+  <!-- Fonts & Icons -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <!-- App CSS -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  
+  <style>
+    /* Modal Styling for the Knowledge Dashboard */
+    .knowledge-modal {
+      display: none;
+      position: fixed;
+      z-index: 1000;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0,0,0,0.8);
+      backdrop-filter: blur(5px);
+    }
+    .modal-content {
+      background-color: #1e293b;
+      margin: 10% auto;
+      padding: 25px;
+      border: 1px solid #334155;
+      width: 90%;
+      max-width: 500px;
+      border-radius: 15px;
+      color: white;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #334155;
+      padding-bottom: 10px;
+      margin-bottom: 20px;
+    }
+    .modal-input {
+      width: 100%;
+      padding: 12px;
+      margin: 10px 0;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      color: white;
+      font-family: inherit;
+    }
+    .modal-btn {
+      width: 100%;
+      padding: 12px;
+      background: #2563eb;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      margin-top: 15px;
+      transition: background 0.3s;
+    }
+    .modal-btn:hover { background: #1d4ed8; }
+    .close-modal { cursor: pointer; font-size: 20px; color: #94a3b8; }
+    .close-modal:hover { color: white; }
+    
+    /* Input Area Adjustment */
+    .input-area {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      position: relative;
+    }
+    .brain-btn {
+      color: #60a5fa;
+      transition: color 0.3s;
+    }
+    .brain-btn:hover { color: #3b82f6; }
+  </style>
+</head>
+<body>
+
+  <div class="main-container">
+    
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="user-info">
+        <p class="welcome-text">👋 Welcome,</p>
+        <h3 class="domainname">{{ domainname }}</h3>
+      </div>
+
+      <h3 class="sidebar-title"><i class="fa-solid fa-comments"></i> Chat History</h3>
+      <ul id="chat-history-list" class="history-list"></ul>
+
+      <button id="new-chat" class="btn-new">+ New Chat</button>
+      <button id="clear-chat" class="side-btn danger-btn">🗑️ Clear All Chats</button>
+      <button onclick="window.location.href='/logout'" class="side-btn danger-btn">🚪 Logout</button>
+    </aside>
+
+    <!-- Chat area -->
+    <section class="chat-area">
+      <div class="ai-title">The Custom Knowledge AI</div>
+      <h1 class="main-title">🤖 AuraNexus - Agentic AI 💻</h1>
+
+      <!-- Chat Box -->
+      <div id="chat-box" class="chat-box"></div>
+
+      <!-- Input Area -->
+      <div class="input-area">
+        <!-- ADD KNOWLEDGE BUTTON (Left side of microphone as requested) -->
+        <button id="brain-btn" class="icon-btn brain-btn" title="Add Knowledge to Library" onclick="openKnowledgeModal()">
+          <i class="fa-solid fa-brain"></i>
+        </button>
+
+        <button id="mic-btn" class="icon-btn" title="Speak your question">
+          <i class="fa-solid fa-microphone"></i>
+        </button>
+
+        <input id="question" type="text" placeholder="Type your question here..." autocomplete="off">
+
+        <a href="/coding_workspace" title="Open Live Coding Workspace" style="text-decoration: none; font-size: 24px; margin-right: 10px; cursor: pointer;">
+    🧑‍💻
+</a>
+
+        <button id="speak-toggle" class="icon-btn" title="Repeat last answer">
+          <i class="fa-solid fa-volume-high"></i>
+        </button>
+
+        <button id="send-btn" class="icon-btn send" title="Send">
+          <i class="fa-solid fa-paper-plane"></i>
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- KNOWLEDGE MODAL -->
+  <div id="knowledgeModal" class="knowledge-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-plus-circle"></i> Expand Knowledge Base</h3>
+        <span class="close-modal" onclick="closeKnowledgeModal()">&times;</span>
+      </div>
+      <label style="font-size: 12px; color: #94a3b8;">LANGUAGE (Optional)</label>
+      <input type="text" id="modal-lang" class="modal-input" placeholder="e.g. Python, Java, C++, C,....">
+      
+      <label style="font-size: 12px; color: #94a3b8;">QUESTION</label>
+      <input type="text" id="modal-q" class="modal-input" placeholder="What is the question?">
+      
+      <label style="font-size: 12px; color: #94a3b8;">ANSWER</label>
+      <textarea id="modal-a" class="modal-input" style="height: 100px;" placeholder="Provide the verified answer or code..."></textarea>
+      
+      <button class="modal-btn" onclick="submitKnowledge()">Train Aura AI</button>
+    </div>
+  </div>
+
+  <!-- JS -->
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+  <script>
+    function openKnowledgeModal() {
+      document.getElementById('knowledgeModal').style.display = 'block';
+    }
+
+    function closeKnowledgeModal() {
+      document.getElementById('knowledgeModal').style.display = 'none';
+    }
+
+    // Close modal if user clicks outside of it
+    window.onclick = function(event) {
+      const modal = document.getElementById('knowledgeModal');
+      if (event.target == modal) {
+        closeKnowledgeModal();
+      }
+    }
+
+    async function submitKnowledge() {
+      const lang = document.getElementById('modal-lang').value.trim();
+      const q = document.getElementById('modal-q').value.trim();
+      const a = document.getElementById('modal-a').value.trim();
+
+      if (!q || !a) {
+        alert("Question and Answer are required!");
+        return;
+      }
+
+      // Format the command for your Flask regex
+      const fullCommand = `ADD LANG:${lang} Q:${q} A:${a}`;
+
+      // Use the existing logic from your script.js or fetch directly
+      const response = await fetch('/ask', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: fullCommand })
+      });
+
+      const data = await response.json();
+      
+      // Update the chat UI (assuming appendMessage exists in script.js)
+      // If not, we can manually alert success
+      alert("AI Knowledge Updated Successfully!");
+      
+      closeKnowledgeModal();
+      
+      // Clear inputs
+      document.getElementById('modal-lang').value = '';
+      document.getElementById('modal-q').value = '';
+      document.getElementById('modal-a').value = '';
+    }
+  </script>
+</body>
+</html>
